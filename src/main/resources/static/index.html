@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý sinh viên</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body class="container mt-4">
+
+<h3>DANH SÁCH SINH VIÊN</h3>
+
+<input type="text" id="search" class="form-control mb-3"
+       placeholder="Tìm theo tên..." onkeyup="searchStudent()">
+
+<table class="table table-bordered">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Tên</th>
+        <th>Email</th>
+        <th>Giới tính</th> <th>Hành động</th>
+    </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+</table>
+
+<h4>Thông tin sinh viên</h4>
+<input id="id" class="form-control mb-2" placeholder="ID">
+<input id="name" class="form-control mb-2" placeholder="Tên">
+<input id="email" class="form-control mb-2" placeholder="Email">
+
+<select id="gender" class="form-select mb-2">
+    <option value="Nam">Nam</option>
+    <option value="Nữ">Nữ</option>
+    <option value="Khác">Khác</option>
+</select>
+
+<div id="btn-group">
+    <button id="btnAdd" class="btn btn-primary" onclick="addStudent()">Thêm</button>
+    <button id="btnUpdate" class="btn btn-warning" onclick="updateStudent()" style="display: none;">Cập nhật</button>
+    <button id="btnCancel" class="btn btn-secondary" onclick="resetForm()" style="display: none;">Hủy</button>
+</div>
+
+<script>
+const API = "http://localhost:8080/api/students";
+
+function loadStudents() {
+    fetch(API)
+        .then(res => res.json())
+        .then(data => renderTable(data));
+}
+
+function renderTable(data) {
+    let html = "";
+    data.forEach(s => {
+        // Kiểm tra null để tránh lỗi hiển thị nếu dữ liệu cũ chưa có giới tính
+        const genderDisplay = s.gender ? s.gender : ""; 
+        
+        html += `
+        <tr>
+            <td>${s.id}</td>
+            <td>${s.name}</td>
+            <td>${s.email}</td>
+            <td>${genderDisplay}</td>
+            <td>
+                <button class="btn btn-warning btn-sm"
+                    onclick="prepareEdit('${s.id}', '${s.name}', '${s.email}', '${genderDisplay}')">Sửa</button>
+                <button class="btn btn-danger btn-sm"
+                    onclick="deleteStudent('${s.id}')">Xóa</button>
+            </td>
+        </tr>`;
+    });
+    document.getElementById("studentTable").innerHTML = html;
+}
+
+function addStudent() {
+    const student = {
+        id: document.getElementById("id").value,
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        gender: document.getElementById("gender").value // Lấy giá trị giới tính
+    };
+
+    fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(student)
+    }).then(() => {
+        loadStudents();
+        resetForm();
+    });
+}
+
+function deleteStudent(id) {
+    if(!confirm("Bạn có chắc muốn xóa?")) return;
+    fetch(`${API}/${id}`, { method: "DELETE" })
+        .then(() => loadStudents());
+}
+
+function searchStudent() {
+    const name = document.getElementById("search").value;
+    fetch(`${API}/search?name=${name}`)
+        .then(res => res.json())
+        .then(data => renderTable(data));
+}
+
+// Hàm chuẩn bị dữ liệu để sửa (Thêm tham số gender)
+function prepareEdit(id, name, email, gender) {
+    document.getElementById("id").value = id;
+    document.getElementById("name").value = name;
+    document.getElementById("email").value = email;
+    document.getElementById("gender").value = gender; // Set giá trị cho select
+
+    document.getElementById("id").disabled = true;
+    document.getElementById("btnAdd").style.display = "none";
+    document.getElementById("btnUpdate").style.display = "inline-block";
+    document.getElementById("btnCancel").style.display = "inline-block";
+}
+
+function updateStudent() {
+    const id = document.getElementById("id").value;
+    const student = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        gender: document.getElementById("gender").value // Cập nhật giới tính
+    };
+
+    fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(student)
+    }).then(() => {
+        loadStudents();
+        resetForm();
+    });
+}
+
+function resetForm() {
+    document.getElementById("id").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("gender").value = "Nam"; // Reset về mặc định
+
+    document.getElementById("id").disabled = false;
+    document.getElementById("btnAdd").style.display = "inline-block";
+    document.getElementById("btnUpdate").style.display = "none";
+    document.getElementById("btnCancel").style.display = "none";
+}
+
+loadStudents();
+</script>
+
+</body>
+</html>
